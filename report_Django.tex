@@ -1,0 +1,290 @@
+% ============================================================
+%  深圳大学实验报告：第 19 章小项目 —— Django 博客（Blog / Protected Blog）
+%  结构沿用 Project 1/2 的报告：封面、五节正文、批阅页，口吻保持第一人称。
+%  编译：XeLaTeX。中文字体优先 Noto Serif CJK SC，缺失时退回 SimSun。
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\IfFontExistsTF{Noto Serif CJK SC}
+  {\setCJKmainfont{Noto Serif CJK SC}\setCJKmonofont{Noto Serif CJK SC}}
+  {\setCJKmainfont{SimSun}\setCJKmonofont{SimSun}}
+
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+\setlength{\emergencystretch}{2em}
+
+\usepackage{longtable}
+\usepackage{graphicx}
+\graphicspath{{figs/}{outputs/}{images/}{./}}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{verbatim}
+\usepackage{float}
+\usepackage{array}
+
+\fancyhf{}
+\fancyhead[C]{}
+\fancyhead[R]{}
+
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.22}
+
+\begin{document}
+
+% ============================================================
+% 封面页
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 验 \ 报 \ 告}}\\[1.5cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{Django 博客（Blog / Protected Blog）}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{人工智能IEEE荣誉班02}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+\underline{\makebox[3cm][c]{肖瑶}}
+\hspace{0.5cm}
+\textbf{学号}
+\underline{\makebox[3cm][c]{2025100034}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{2026 年 12 月 23 日}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{2026 年 12 月 23 日}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+\section{任务与方法}
+
+\subsection{任务}
+
+Django 小项目，分两部分。19-1 Blog：新建 Django 项目 \texttt{Blog} 和应用 \texttt{blogs}，写模型 \texttt{BlogPost}（\texttt{title}、\texttt{text}、\texttt{date\_added}），建一个超级用户，在 admin 站点里发两篇短帖；首页按时间顺序显示全部帖子；做“新建”和“编辑”两个表单，并实际填表提交确认能用。19-5 Protected Blog：每篇帖子关联一个用户；全部帖子公开可读，只有注册用户能发帖和编辑；编辑视图必须在真正处理表单前确认当前用户就是这篇帖子的作者。
+
+\subsection{数据与输入输出}
+
+模型 \texttt{BlogPost} 有四个字段：\texttt{title}（\texttt{CharField(200)}）、\texttt{text}（\texttt{TextField}）、\texttt{date\_added}（\texttt{DateTimeField(auto\_now\_add=True)}）和 \texttt{owner}（\texttt{ForeignKey(User, on\_delete=CASCADE)}）。路由有六组：\texttt{/} 首页、\texttt{/new/} 新建、\texttt{/edit/ID/} 编辑、\texttt{/register/}、\texttt{/login/}、\texttt{/logout/}，再加 \texttt{/admin/}。输入是 HTTP 请求：GET 取页面；POST 提交 \texttt{title+text}，或用户名加密码，并且带 CSRF token。输出是渲染好的 HTML（首页、表单、403 页）或 302 重定向；数据存在 SQLite 的 \texttt{db.sqlite3}。
+
+有一处有意的设计：\texttt{owner} 不是表单字段。新建视图里先 \texttt{form.save(commit=False)}，再把 \texttt{post.owner} 设成 \texttt{request.user}；这样即使有人在 POST 里多塞一个 \texttt{owner}，帖子也归当前登录用户。列表页只对作者显示 Edit，但真正的拦截在视图里，不靠隐藏按钮。
+
+\subsection{方法}
+
+\begin{itemize}
+
+  \item 项目骨架：\texttt{startproject Blog}、\texttt{startapp blogs}；\texttt{settings.py} 注册 \texttt{blogs.apps.BlogsConfig}，设登录跳转地址，时区用 \texttt{Asia/Shanghai}。
+
+  \item 模型与后台：\texttt{owner} 外键，\texttt{Meta.ordering} 用 \texttt{date\_added} 和 \texttt{id}；\texttt{admin.py} 注册 \texttt{BlogPostAdmin}，列表显示 \texttt{title}、\texttt{owner}、\texttt{date\_added}，可按 owner、时间筛选和按标题、正文搜索。
+
+  \item 表单：\texttt{BlogPostForm} 只含 \texttt{title}、\texttt{text}；新建和编辑各有一个视图和 URL，编辑时用 \texttt{instance} 预填并保存回原帖；注册用 \texttt{UserCreationForm}。
+
+  \item 视图：\texttt{home} 用 \texttt{select\_related("owner").order\_by("date\_added", "id")}，公开；\texttt{new\_post}、\texttt{edit\_post} 加 \texttt{@login\_required}；\texttt{edit\_post} 先 \texttt{get\_object\_or\_404}，再查 \texttt{post.owner\_id != request.user.id}，不是作者直接返回 403，之后才绑定和校验表单；\texttt{register} 保存后立即 \texttt{login}；登录和退出用内置的 \texttt{LoginView}、\texttt{LogoutView}。
+
+  \item 模板：\texttt{base.html} 是公共导航，按登录状态显示按钮；\texttt{home.html} 只在作者自己的帖子上显示 Edit；表单、登录、注册和 403 各有模板，样式在 \texttt{style.css}。
+
+  \item 测试：\texttt{blogs/tests.py} 共 24 个 \texttt{TestCase}，覆盖模型、首页公开与顺序、登录与发帖、owner 不可伪造、他人编辑 403、注册/登录/退出、admin 和 CSRF。
+
+\end{itemize}
+
+\section{可复现性}
+
+\subsection{环境与依赖}
+
+Python 3.14.10 + Django 6.1.4，数据库用 Django 自带的 SQLite；除了 Django 没有别的第三方依赖（\texttt{requirements.txt} 里只有 \texttt{Django==6.1.4}），不需要联网。
+
+\subsection{运行步骤}
+
+\begin{verbatim}
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py loaddata demo      # 可选：恢复演示数据
+python manage.py createsuperuser    # 可选：自己建管理员
+python manage.py runserver
+\end{verbatim}
+
+浏览器打开 \texttt{http://127.0.0.1:8000/}，管理站在 \texttt{/admin/}。测试命令是 \texttt{python manage.py test}，本机 24 个用例约 10.5 秒，全部通过。演示账号：\texttt{admin / admin123456}（超级用户）、\texttt{alice / alice12345}、\texttt{bob / bob12345}（仅课堂演示）。\texttt{db.sqlite3} 不进仓库，空库执行 \texttt{migrate} 后再 \texttt{loaddata demo} 可以恢复 3 个用户和 4 篇帖子。
+
+\subsection{文件结构与提交}
+
+\begin{verbatim}
+manage.py / requirements.txt
+Blog/                 settings.py、urls.py
+blogs/                models.py、forms.py、views.py、urls.py、admin.py、tests.py
+  templates/blogs/    base、home、post_form、login、register、forbidden
+  static/blogs/       style.css
+  migrations/0001_initial.py + fixtures/demo.json   迁移与演示数据
+\end{verbatim}
+
+GitHub 地址：\texttt{ https://github.com/Xiao-szu/Django\_project.git }，提交前会向老师和助教开放读权限，并保留提交记录。
+
+\subsection{参数与约定}
+
+\begin{itemize}
+
+  \item 时间顺序取升序（最早在前）；\texttt{Meta.ordering} 和首页的 \texttt{order\_by} 一致，同一时刻用 \texttt{id} 兜底。
+
+  \item \texttt{date\_added} 用 \texttt{auto\_now\_add=True}，表单里不出现，避免手改发表时间；为了让演示的顺序一眼能看出来，夹具里 4 个时间是我用 \texttt{QuerySet.update} 手动设的。
+
+  \item 编辑权限判据是 \texttt{post.owner\_id == request.user.id}；不是作者返回 403，帖子不存在返回 404。
+
+  \item 退出用 POST（\texttt{LogoutView} 不接受 GET）；所有 POST 表单都有 CSRF token。
+
+\end{itemize}
+
+\section{结果与证据}
+
+\subsection{自动测试}
+
+\texttt{python manage.py test} 的输出是 \texttt{Ran 24 tests in 10.5s}、\texttt{OK}，\texttt{manage.py check} 也显示 \texttt{System check identified no issues}。按测试组统计见表 1。
+
+\begin{center}
+\footnotesize\textbf{表 1 24 个自动测试用例（按组）}
+\end{center}
+\begingroup\footnotesize
+\begin{longtable}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{1.0cm}|>{\raggedright\arraybackslash}p{10.3cm}|}
+\hline
+\textbf{测试组} & \textbf{个数} & \textbf{覆盖内容} \\
+\hline
+\endfirsthead
+\hline
+\textbf{测试组} & \textbf{个数} & \textbf{覆盖内容} \\
+\hline
+\endhead
+模型 \texttt{BlogPost} & 4 & 字段与 \texttt{\_\_str\_\_}、owner 关联、默认按时间排序、表单只含 \texttt{title} 和 \texttt{text} \\
+\hline
+首页 & 3 & 匿名可访问、按时间升序、匿名看不到 Edit \\
+\hline
+权限与发帖 & 10 & 未登录访问被 302 到登录页；登录后可发帖且 owner 写入正确；POST 里伪造 owner 被忽略；空表单不保存；自己的帖子可改且总数不变；别人的帖子 GET/POST 均 403、数据库不变；不存在的帖子 404；首页 Edit 只对作者显示 \\
+\hline
+注册/登录/退出 & 3 & 注册成功并自动登录；两次密码不一致被拒；登录与 POST 退出 \\
+\hline
+Admin & 3 & 超级用户能看列表、能在后台新增帖子；普通用户进不了后台 \\
+\hline
+CSRF & 1 & 不带 CSRF token 的 POST 返回 403 \\
+\hline
+\end{longtable}
+\endgroup
+
+\subsection{页面与权限的实际表现}
+
+我用 \texttt{admin} 账号在管理站点添加了 2 篇短帖，又注册了 \texttt{alice}、\texttt{bob} 并用 New post 表单各发 1 篇。图 1 是 \texttt{alice} 登录后的首页：四篇帖子按时间顺序排列（12-20 10:00、12-21 09:15、12-22 14:30、12-22 20:05），只有 \texttt{alice} 自己的帖子出现 Edit。图 2 是 \texttt{admin} 的 Blog posts 列表，4 篇帖子和作者都在。图 3 是 \texttt{alice} 手动访问 \texttt{bob} 帖子的编辑地址时得到的 403 页面。未登录访问 \texttt{/new/} 和编辑地址会先 302 到登录页，这些都有表 1 里的用例。
+
+\begin{center}
+\includegraphics[width=0.68\linewidth]{home_alice.png}\\
+\footnotesize\textbf{图 1} \texttt{alice} 登录后的首页：按时间升序，只有自己的帖子有 Edit。
+\end{center}
+
+\begin{center}
+\includegraphics[width=0.80\linewidth]{admin_posts.png}\\
+\footnotesize\textbf{图 2} \texttt{admin} 站点的 Blog posts 列表：4 篇帖子，含 title、owner、date\_added。
+\end{center}
+
+\begin{center}
+\includegraphics[width=0.36\linewidth]{forbidden.png}\\
+\footnotesize\textbf{图 3} \texttt{alice} 打开 \texttt{bob} 帖子的编辑地址，返回 403，帖子内容不变。
+\end{center}
+
+\section{分析与反思}
+
+\subsection{最容易错的地方}
+
+登录不等于有权限：\texttt{@login\_required} 只能挡住游客，任何登录用户拿到 \texttt{/edit/ID/} 都能改别人帖子。我的 \texttt{edit\_post} 先查帖子、再比 owner、最后才绑定表单；POST 也先返回 403，数据库保持不变（\texttt{test\_other\_user\_cannot\_edit\_post}）。owner 也不能交给表单：表单只声明 title 和 text，测试里在 POST 中加 \texttt{owner} 参数仍归当前用户。检查时机也有讲究——先把 \texttt{request.POST} 绑到别人的帖子上再判断 owner，虽然最后也能拒绝，但校验已经在不属于自己的数据上跑过了；我放在绑定之前。失败时我选 403 并渲染说明页；另一种做法是用 \texttt{owner=request.user} 去查，返回 404 隐藏帖子是否存在，两者都常见。
+
+还有两个 Django 的细节：退出必须是 POST，\texttt{LogoutView} 不接受 GET，模板里用的是带 CSRF token 的 \texttt{form}；\texttt{date\_added} 用 \texttt{auto\_now\_add} 后表单里改不了，想改只能走 \texttt{QuerySet.update}（我只在造演示数据时这么做）。排序统一用 \texttt{date\_added} 升序，同时间再加 \texttt{id}，避免刷新时同秒帖子乱跳。
+
+\subsection{失败与局限}
+
+现在的做法适合课堂：\texttt{DEBUG=True}、\texttt{SECRET\_KEY} 在代码里、SQLite 单文件、\texttt{runserver} 单进程，直接上生产不行。功能上只有发帖和编辑，没有删除、分页、搜索框和富文本；注册只有用户名密码，没有邮箱验证和找回密码。权限只有“作者能改”，除 Django admin 外没有管理员操作入口；删除用户时 \texttt{CASCADE} 会把他的帖子一起删掉。测试虽然有 24 个，但都是 Django 的请求级测试，浏览器端交互靠截图确认，没有做自动化浏览器测试；CSRF 也只测了发帖一个视图。演示账号密码写在 README 里，只适合课堂。
+
+\subsection{改进}
+
+可以用通用视图（\texttt{ListView}、\texttt{LoginRequiredMixin}、\texttt{UserPassesTestMixin}）或一个权限装饰器把重复代码收起来；给列表加删除确认、分页和搜索；把 403 检查做成可配置策略（对外 404、内部 403）。生产化时把 \texttt{SECRET\_KEY} 放到环境变量、关掉 \texttt{DEBUG}、换 PostgreSQL，并补上浏览器端到端测试和 CI。
+
+\section{本人贡献}
+
+\begin{itemize}
+
+  \item Django 项目、\texttt{blogs} 应用、模型、表单、视图、模板和样式、迁移、admin 注册以及 24 个测试都是我自己写的。
+
+  \item 超级用户 \texttt{admin} 是我用 \texttt{createsuperuser} 建的，两篇短帖是我在 admin 站点里发的；\texttt{alice}、\texttt{bob} 是在网页上注册的，各用 New post 表单发了一篇。
+
+  \item 表 1 和图 1--3 的数据与截图是我本机跑 \texttt{manage.py test} 和 \texttt{runserver} 得到的；README 和仓库维护（见 2.3）也是我做的。
+
+\end{itemize}
+
+\newpage
+
+% ============================================================
+% 批阅与成绩评定页
+% ============================================================
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\noindent \textbf{指导教师批阅意见：}
+\vspace{6cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+
+\hfill
+\textbf{年}\quad\quad
+\textbf{月}\quad\quad
+\textbf{日}\quad
+
+\vspace{1cm}
+
+\noindent \textbf{备注：}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+\end{document}
