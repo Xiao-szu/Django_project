@@ -1,0 +1,11 @@
+{% extends "blogs/base.html" %}
+
+{% block title %}Not allowed · Blog{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <h1>403 · Not allowed</h1>
+    <p>You can only edit your own posts.</p>
+    <p><a href="{% url 'blogs:home' %}">Back to all posts</a></p>
+  </section>
+{% endblock %}

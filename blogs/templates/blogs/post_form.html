@@ -1,0 +1,30 @@
+{% extends "blogs/base.html" %}
+
+{% block title %}{{ heading }} · Blog{% endblock %}
+
+{% block content %}
+  <section class="panel">
+    <h1>{{ heading }}</h1>
+    {% if post %}
+      <p class="muted">Editing “{{ post.title }}”</p>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<div class="help">{{ field.help_text }}</div>{% endif %}
+          {% for error in field.errors %}<div class="error">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      {% for error in form.non_field_errors %}<div class="error">{{ error }}</div>{% endfor %}
+
+      <div class="actions">
+        <button class="btn" type="submit">Save post</button>
+        <a href="{% url 'blogs:home' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}
