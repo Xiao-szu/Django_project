@@ -1,0 +1,96 @@
+[
+{
+  "model": "blogs.blogpost",
+  "pk": 1,
+  "fields": {
+    "title": "Welcome to the Blog",
+    "text": "This is the first short post. It was written in the admin site to make sure the blog works.",
+    "date_added": "2026-12-20T02:00:00Z",
+    "owner": 1
+  }
+},
+{
+  "model": "blogs.blogpost",
+  "pk": 2,
+  "fields": {
+    "title": "A second short post",
+    "text": "Another short post from the admin, so the home page has something to list in order.",
+    "date_added": "2026-12-22T06:30:00Z",
+    "owner": 1
+  }
+},
+{
+  "model": "blogs.blogpost",
+  "pk": 3,
+  "fields": {
+    "title": "Alice's first post",
+    "text": "I registered an account and used the New post form. Only I should be able to edit this post.",
+    "date_added": "2026-12-21T01:15:00Z",
+    "owner": 2
+  }
+},
+{
+  "model": "blogs.blogpost",
+  "pk": 4,
+  "fields": {
+    "title": "Bob's notes",
+    "text": "Bob made this post through the web form. Alice must not be able to edit it.",
+    "date_added": "2026-12-22T12:05:00Z",
+    "owner": 3
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 1,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$VkduFAMFovDGADZ4lJXwsD$uaxkcdtrqw0NK8GT8dhB6GTQ0/1CyySaZTiIR6Ndpac=",
+    "last_login": "2026-12-23T01:15:47.135Z",
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "",
+    "last_name": "",
+    "email": "admin@example.com",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-12-23T01:15:46.118Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 2,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$Ki4NRCtaRfPKAlF4iEPIRj$OG+IFL/HQXw2oV8M8nsA7fzu7aAQJYyZQOn/YTUjcXw=",
+    "last_login": "2026-12-23T01:15:47.436Z",
+    "is_superuser": false,
+    "username": "alice",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-23T01:15:46.410Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$iUKqH3jC4RI7PlomRfukmW$pAHCAk8TgYwfcUh/QbQfVbUYjFlSyEDChT4nLYWWzjU=",
+    "last_login": "2026-12-23T01:15:47.728Z",
+    "is_superuser": false,
+    "username": "bob",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-12-23T01:15:46.647Z",
+    "groups": [],
+    "user_permissions": []
+  }
+}
+]
